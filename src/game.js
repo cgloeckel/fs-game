@@ -7,7 +7,7 @@ import { Unit } from './unit.js';
 import { Projectile, simulate } from './projectile.js';
 import { AI } from './ai.js';
 import { RNG } from './rng.js';
-import { THEMES, WEAPONS, STAMINA_PER_M, WALK_SPEED, CRATE_WEAPONS, factionById, GRAVITY, FACTIONS, MAP_SIZES, WORLD_SIZE } from './config.js';
+import { THEMES, WEAPONS, STAMINA_PER_M, WALK_SPEED, CRATE_WEAPONS, factionById, GRAVITY, FACTIONS, MAP_SIZES, WORLD_SIZE, resolveTeamColors } from './config.js';
 import { Forts } from './fort.js';
 import { itemGeometry, materials } from './models.js';
 import { line, pick, ANNOUNCE } from './text.js';
@@ -161,10 +161,11 @@ export class Game {
   }
 
   createTeams() {
+    const colors = resolveTeamColors(this.opts.teams);
     this.opts.teams.forEach((td, k) => {
       const f = factionById(td.faction);
       const team = {
-        idx: k, faction: f, name: f.name, short: f.short, color: f.color, control: td.control,
+        idx: k, faction: f, name: f.name, short: f.short, color: colors[k], control: td.control,
         difficulty: td.difficulty || 'normal', units: [], next: 0, alive: true, human: td.control === 'human', label: td.label,
       };
       td.soldiers.forEach((s, i) => {
@@ -459,7 +460,7 @@ export class Game {
       winner: this.winner ? this.winner.idx : -1,
       rounds: this.round,
       teams: this.teams.map((t) => ({
-        idx: t.idx, faction: t.faction.id, name: t.name, human: t.human, alive: t.alive,
+        idx: t.idx, faction: t.faction.id, name: t.name, color: t.color, human: t.human, alive: t.alive,
         units: t.units.map((u) => ({
           id: u.s.id, name: u.name, alive: u.alive, hp: Math.max(0, Math.round(u.hp)), hpMax: u.hpMax,
           kills: u.stats.kills, dmg: Math.round(u.stats.dmg), dmgTaken: Math.round(u.stats.dmgTaken),

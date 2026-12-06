@@ -235,6 +235,32 @@ export const FACTIONS = [
   { id: 'bgld', name: 'Seewinkler Weinbrigade', short: 'Bgld', color: '#8d6e63', motto: 'Flach is des Land, scharf is da Stier.' },
   { id: 'wvtl', name: 'Waldviertler Mohnzuzler', short: 'WV', color: '#5f7d95', motto: 'A Mohnzuzl, a Ruah – und dann kracht\'s.' },
 ];
+// Teamfarben zum Selberwählen
+export const TEAM_COLORS = [
+  { id: 'rot', name: 'Rot', c: '#e53935' }, { id: 'blau', name: 'Blau', c: '#1e88e5' },
+  { id: 'orange', name: 'Orange', c: '#fb8c00' }, { id: 'gruen', name: 'Grün', c: '#43a047' },
+  { id: 'rosa', name: 'Rosa', c: '#ec407a' }, { id: 'tuerkis', name: 'Türkis', c: '#00acc1' },
+  { id: 'gelb', name: 'Gelb', c: '#fdd835' }, { id: 'lila', name: 'Lila', c: '#8e24aa' },
+  { id: 'braun', name: 'Braun', c: '#8d6e63' }, { id: 'graublau', name: 'Graublau', c: '#5f7d95' },
+  { id: 'limette', name: 'Limette', c: '#b2d235' }, { id: 'petrol', name: 'Petrol', c: '#00796b' },
+  { id: 'weiss', name: 'Weiß', c: '#f2f2f2' }, { id: 'schwarz', name: 'Schwarz', c: '#30363b' },
+];
+
+// Farben auf die Teams verteilen: selbst gewählte zuerst, doppelte bekommen eine freie Farbe
+export function resolveTeamColors(list) {
+  const out = list.map((t) => t.color || null);
+  const used = new Set();
+  out.forEach((c, i) => { if (c && list[i].color && !used.has(c)) used.add(c); else if (list[i].color) out[i] = null; });
+  list.forEach((t, i) => {
+    if (out[i]) return;
+    const fc = factionById(t.faction).color;
+    const c = !used.has(fc) ? fc : (TEAM_COLORS.find((x) => !used.has(x.c)) || TEAM_COLORS[i % TEAM_COLORS.length]).c;
+    out[i] = c;
+    used.add(c);
+  });
+  return out;
+}
+
 export const factionById = (id) => FACTIONS.find((f) => f.id === id) || FACTIONS[0];
 
 export const COW_NAMES = ['Resi', 'Mitzi', 'Burgi', 'Gretl', 'Liesl', 'Vroni', 'Zenzi', 'Kathi', 'Fanny', 'Rosl', 'Leni', 'Traudl',
@@ -412,5 +438,6 @@ export const DEFAULT_SETTINGS = {
   turnTime: 60,
   camSens: 1,
   showFps: false,
+  shareStats: true, // Spielminuten anonym zum Gesamtzähler
   v: 2,
 };

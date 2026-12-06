@@ -9,6 +9,8 @@ import { DEFAULT_SETTINGS, THEME_ORDER, FACTIONS } from './config.js';
 import { applyResults, soldierAtTier } from './campaign.js';
 import { RNG } from './rng.js';
 import { isMobile, el } from './util.js';
+import { Playtime } from './playtime.js';
+import { Installer } from './pwa.js';
 
 const SETTINGS_KEY = 'rindsviecher_settings';
 
@@ -25,6 +27,8 @@ class App {
       this.settings.v = 2;
       try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings)); } catch (e) { /* egal */ }
     }
+    this.playtime = new Playtime(this);
+    this.installer = new Installer();
     this.quality = this.resolveQuality();
     this.renderScale = 1;
     this.timeScale = Number(this.params.get('speed')) || 1;
@@ -320,6 +324,7 @@ class App {
       }
     }
     const g = this.game;
+    this.playtime.tick(realDt, g);
     if (g) {
       const steps = this.timeScale > 1 ? Math.ceil(this.timeScale) : 1;
       for (let i = 0; i < steps; i++) g.update(dt / steps);

@@ -31,5 +31,8 @@ if (watch) {
     .replace(/js\/rindsviecher\.js(\?v=[^"]*)?/, `js/rindsviecher.js?v=${pkg.version}`)
     .replace(/css\/style\.css(\?v=[^"]*)?/, `css/style.css?v=${pkg.version}`);
   writeFileSync(idxUrl, html);
+  // Service Worker mit Versionsnummer, damit jede neue Version den Cache erneuert
+  const sw = readFileSync(new URL('./sw.template.js', import.meta.url), 'utf8').replaceAll('__VERSION__', pkg.version);
+  writeFileSync(new URL('../sw.js', import.meta.url), sw);
   console.log(`Rindsviecher v${pkg.version} · ${date}`);
 }

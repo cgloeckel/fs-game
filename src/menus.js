@@ -1,6 +1,6 @@
 // Menüs: Titel, Feldzug, Kaserne, Briefing, Gefecht, Einstellungen, Anleitung, Ergebnisse.
 import {
-  FACTIONS, factionById, MISSIONS, THEMES, THEME_ORDER, MAP_SIZES, BRANCHES, RANKS, TIER_HP, PROMO_COST, DIFFICULTY,
+  FACTIONS, factionById, MISSIONS, THEMES, THEME_ORDER, MAP_SIZES, TEAM_COLORS, BRANCHES, RANKS, TIER_HP, PROMO_COST, DIFFICULTY,
   unitTitle, WEAPONS, loadoutFor, WEAPON_ORDER,
 } from './config.js';
 import {
@@ -11,6 +11,7 @@ import { RNG } from './rng.js';
 import { el, esc } from './util.js';
 import { audio } from './audio.js';
 import { VERSION, BUILD_DATE } from './version.js';
+import { fmtNum } from './playtime.js';
 
 const sexIcon = (s) => (s.sex === 'stier' ? '🐂' : '🐄');
 
@@ -77,6 +78,7 @@ export class Menus {
         </div>
         ${document.fullscreenEnabled ? '<button class="btn ghost" data-a="fs">⛶ Vollbild</button>' : ''}
       </div>
+      <div class="live" aria-live="polite"></div>
       <div class="foot"><span class="ver">v${VERSION}${BUILD_DATE ? ` · Update vom ${BUILD_DATE}` : ''}</span> · Fan-Remaster eines rundenbasierten Artillerie-Klassikers · Eigene Figuren, eigener Schmäh</div>
     `);
     s.querySelector('[data-a="new"]').onclick = () => this.newCampaign();
@@ -86,12 +88,58 @@ export class Menus {
     s.querySelector('[data-a="settings"]').onclick = () => this.settings(() => this.title());
     const fs = s.querySelector('[data-a="fs"]');
     if (fs) fs.onclick = () => this.app.toggleFullscreen();
+    this.liveCounter(s.querySelector('.live'));
+  }
+
+  // Live-Zähler der Spielminuten auf der Startseite
+  liveCounter(box) {
+    const pt = this.app.playtime;
+    let shown = null;
+    const render = () => {
+      if (!box.isConnected) return;
+      const me = pt.myMinutes;
+      const g = pt.globalMinutes;
+      if (!pt.shared || g === null) {
+        box.innerHTML = me > 0 ? `<span class="live-me-only">⏱️ Deine Spielzeit: <b>${fmtNum(me)}</b> ${me === 1 ? 'Minute' : 'Minuten'}</span>` : '';
+        box.classList.toggle('show', me > 0);
+        return;
+      }
+      const target = Math.max(g, me);
+      const from = shown === null ? target : shown;
+      shown = target;
+      const hours = target >= 600 ? ` <small>(≈ ${fmtNum(target / 60)} Stunden)</small>` : '';
+      box.innerHTML = `<span class="dot"></span><span class="live-l">LIVE</span><b class="live-n">${fmtNum(from)}</b> Spielminuten gerauft${hours}`
+        + (me > 0 ? `<span class="live-me">davon ${fmtNum(me)} von dir</span>` : '');
+      box.classList.add('show');
+      if (from !== target) {
+        // a bissl hochzählen lassen
+        const n = box.querySelector('.live-n');
+        const t0 = performance.now();
+        const step = (t) => {
+          if (!n.isConnected) return;
+          const k = Math.min(1, (t - t0) / 900);
+          n.textContent = fmtNum(from + (target - from) * k);
+          if (k < 1) requestAnimationFrame(step);
+          else box.classList.add('bump');
+        };
+        requestAnimationFrame(step);
+        setTimeout(() => box.classList.remove('bump'), 1400);
+      }
+    };
+    render();
+    const off = pt.onChange(render);
+    pt.refresh();
+    const iv = setInterval(() => {
+      if (!box.isConnected) { clearInterval(iv); off(); return; }
+      pt.refresh();
+    }, 30000);
   }
 
   // --- Feldzug -------------------------------------------------------------
   newCampaign() {
     const existing = load();
     let chosen = 'noe';
+    let color = null; // null = Fraktionsfarbe
     const s = this.screen('faction-screen', `
       <div class="panel wide">
         <h2>Neuer Feldzug</h2>
@@ -99,21 +147,35 @@ export class Menus {
         <div class="factions">
           ${FACTIONS.map((f) => `<button class="fcard${f.id === chosen ? ' sel' : ''}" data-f="${f.id}" style="--c:${f.color}"><span class="fc-sw"></span><b>${esc(f.name)}</b><small>„${esc(f.motto)}“</small></button>`).join('')}
         </div>
+        <div class="colorpick"><span class="cp-label">Deine Farbe</span>${this.paletteHtml(null, factionById(chosen).color)}</div>
         ${existing && !existing.done ? '<p class="warn">Achtung: Der bestehende Feldzug wird überschrieben.</p>' : ''}
         <div class="btns">
           <button class="btn" data-a="back">Zurück</button>
           <button class="btn primary" data-a="go">Ab in die Kaserne!</button>
         </div>
       </div>`);
+    const cp = s.querySelector('.colorpick');
+    const bindPalette = () => {
+      cp.querySelectorAll('[data-col]').forEach((b) => {
+        b.onclick = () => {
+          color = b.dataset.col === 'auto' ? null : b.dataset.col;
+          cp.innerHTML = `<span class="cp-label">Deine Farbe</span>${this.paletteHtml(color, factionById(chosen).color)}`;
+          bindPalette();
+        };
+      });
+    };
+    bindPalette();
     s.querySelectorAll('.fcard').forEach((b) => {
       b.onclick = () => {
         chosen = b.dataset.f;
         s.querySelectorAll('.fcard').forEach((x) => x.classList.toggle('sel', x === b));
+        cp.innerHTML = `<span class="cp-label">Deine Farbe</span>${this.paletteHtml(color, factionById(chosen).color)}`;
+        bindPalette();
       };
     });
     s.querySelector('[data-a="back"]').onclick = () => this.title();
     s.querySelector('[data-a="go"]').onclick = () => {
-      const c = newCampaign(chosen);
+      const c = newCampaign(chosen, color);
       save(c);
       this.app.campaign = c;
       this.barracks();
@@ -133,7 +195,7 @@ export class Menus {
     const s = this.screen('barracks-screen', `
       <div class="panel wide">
         <div class="ph">
-          <h2><span class="sw" style="background:${f.color}"></span>Kaserne · ${esc(f.name)}</h2>
+          <h2><span class="sw" style="background:${c.color || f.color}"></span>Kaserne · ${esc(f.name)}</h2>
           <div class="sub">Nächster Einsatz: <b>${c.mission + 1}/${MISSIONS.length} – ${esc(m.title)}</b> · Aufstellung: <b class="selcount">${sel.length}/${need}</b></div>
         </div>
         <div class="squad">
@@ -318,6 +380,12 @@ export class Menus {
     s.querySelector('[data-a="new"]').onclick = () => { clearSave(); this.newCampaign(); };
   }
 
+  // Farbpalette: „Auto“ = Fraktionsfarbe, belegte Farben anderer Teams ausgegraut
+  paletteHtml(cur, autoColor, taken = []) {
+    const auto = `<button class="cp auto${cur ? '' : ' sel'}" data-col="auto" title="Farbe der Fraktion">${autoColor ? `<i style="background:${autoColor}"></i>` : '🎲'} Auto</button>`;
+    return `<div class="palette">${auto}${TEAM_COLORS.map((c) => `<button class="cp${cur === c.c ? ' sel' : ''}${taken.includes(c.c) ? ' taken' : ''}" data-col="${c.c}" title="${c.name}" aria-label="${c.name}" style="background:${c.c}"></button>`).join('')}</div>`;
+  }
+
   // --- Schnelles Gefecht ---------------------------------------------------------
   skirmishSetup() {
     const k = this.skirmish;
@@ -333,11 +401,12 @@ export class Menus {
         <h2>Schnelles Gefecht</h2>
         <div class="teams-setup">
           ${k.teams.map((t, i) => `<div class="trow" data-i="${i}">
-            <span class="sw" style="${swatch(t.faction)}"></span>
+            <button class="sw pick${this.paletteFor === i ? ' open' : ''}" data-a="color" title="Farbe wählen" style="${t.color ? `background:${t.color}` : swatch(t.faction)}"></button>
             <select data-k="faction">${factionOpts(t.faction)}</select>
             <select data-k="control">${ctrlOpts(t)}</select>
             <select data-k="units">${opt([2, 3, 4, 5, 6].map((n) => [n, `${n} Viecher`]), t.units)}</select>
             ${k.teams.length > 2 ? '<button class="btn small x" data-a="rm">✖</button>' : ''}
+            ${this.paletteFor === i ? `<div class="colorpick in-row">${this.paletteHtml(t.color, t.faction === 'random' ? null : factionById(t.faction).color, k.teams.filter((x, j) => j !== i && x.color).map((x) => x.color))}</div>` : ''}
           </div>`).join('')}
           ${k.teams.length < 4 ? '<button class="btn small" data-a="add">+ Team dazu</button>' : ''}
         </div>
@@ -373,7 +442,15 @@ export class Menus {
         };
       });
       const rm = row.querySelector('[data-a="rm"]');
-      if (rm) rm.onclick = () => { k.teams.splice(i, 1); this.skirmishSetup(); };
+      if (rm) rm.onclick = () => { k.teams.splice(i, 1); this.paletteFor = -1; this.skirmishSetup(); };
+      row.querySelector('[data-a="color"]').onclick = () => { this.paletteFor = this.paletteFor === i ? -1 : i; this.skirmishSetup(); };
+      row.querySelectorAll('[data-col]').forEach((b) => {
+        b.onclick = () => {
+          k.teams[i].color = b.dataset.col === 'auto' ? null : b.dataset.col;
+          this.paletteFor = -1;
+          this.skirmishSetup();
+        };
+      });
     });
     const add = s.querySelector('[data-a="add"]');
     if (add) {
@@ -396,6 +473,12 @@ export class Menus {
         this.app.toastMenu('Zwa Teams mit derselben Fraktion geht ned. Bitte unterschiedliche wählen.');
         return;
       }
+      const cs = k.teams.map((t) => t.color).filter(Boolean);
+      if (new Set(cs).size !== cs.length) {
+        this.app.toastMenu('Zwa Teams in derselben Farb – do kennt si ka Viech mehr aus. Bitte unterschiedliche Farben.');
+        return;
+      }
+      this.paletteFor = -1;
       try { localStorage.setItem('rindsviecher_skirmish', JSON.stringify(k)); } catch (e) { /* egal */ }
       this.app.startMatch(this.buildSkirmish(), { kind: 'skirmish' });
     };
@@ -429,7 +512,7 @@ export class Menus {
       const f = factionById(t.faction);
       if (t.control === 'human') hn++;
       return {
-        faction: t.faction, control: t.control, difficulty: t.difficulty, soldiers,
+        faction: t.faction, color: t.color || null, control: t.control, difficulty: t.difficulty, soldiers,
         label: humans > 1 && t.control === 'human' ? `Spieler ${hn} · ${f.short}` : undefined,
       };
     });
@@ -452,7 +535,7 @@ export class Menus {
         <h2 class="${humanWon || !anyHuman ? 'win' : 'lose'}">${w ? `${esc(w.name)} gewinnt!` : 'Unentschieden!'}</h2>
         <p class="lead">${esc(pick(RESULT_TEXT[!w ? 'draw' : (humanWon || !anyHuman) ? 'win' : 'lose']))}</p>
         <div class="team-results">
-          ${result.teams.map((t) => `<div class="tres"><h3><span class="sw" style="background:${factionById(t.faction).color}"></span>${esc(t.name)}${t.human ? ' (Mensch)' : ''}</h3>
+          ${result.teams.map((t) => `<div class="tres"><h3><span class="sw" style="background:${t.color || factionById(t.faction).color}"></span>${esc(t.name)}${t.human ? ' (Mensch)' : ''}</h3>
             <table class="stats">${t.units.map((u) => `<tr class="${u.alive ? '' : 'dead'}"><td>${esc(u.name)}</td><td>${u.alive ? `✔ ${u.hp}` : '✝'}</td><td>${u.kills} 💀</td><td>${u.dmg} 💥</td></tr>`).join('')}</table></div>`).join('')}
         </div>
         <div class="btns">
@@ -481,7 +564,10 @@ export class Menus {
           <label>Rundenzeit (Feldzug)<select data-s="turnTime">${opt([[45, '45 s'], [60, '60 s'], [90, '90 s'], [9999, 'Unbegrenzt']], st.turnTime)}</select></label>
           <label>Kamera-/Ziel-Empfindlichkeit <input type="range" min="0.4" max="2" step="0.1" data-s="camSens" value="${st.camSens}"></label>
           <label class="chk"><input type="checkbox" data-s="showFps"${st.showFps ? ' checked' : ''}> FPS anzeigen</label>
+          <label class="chk"><input type="checkbox" data-s="shareStats"${st.shareStats !== false ? ' checked' : ''}> Spielminuten anonym zum Live-Zähler beitragen</label>
+          <p class="small">Zählt nur „+1 Minute“ – ohne Namen, ohne Kennung. Deine eigene Spielzeit bleibt am Gerät.</p>
         </div>
+        <div class="install-box">${this.app.installer.html()}</div>
         <p class="small">Grafikänderungen wirken ab dem nächsten Gefecht.</p>
         <div class="btns"><button class="btn primary" data-a="back">Fertig</button></div>
       </div>`);
@@ -493,6 +579,7 @@ export class Menus {
         this.app.setSetting(key, v);
       };
     });
+    this.app.installer.bind(s.querySelector('.install-box'), (msg) => this.app.toastMenu(msg));
     s.querySelector('[data-a="back"]').onclick = back;
   }
 

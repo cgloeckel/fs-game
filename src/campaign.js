@@ -38,12 +38,12 @@ export function soldierAtTier(rng, tier, used) {
   return s;
 }
 
-export function newCampaign(factionId) {
+export function newCampaign(factionId, color = null) {
   const rng = new RNG(Date.now() & 0xffffff);
   const used = new Set();
   const squad = [];
   for (let i = 0; i < SQUAD_SIZE; i++) squad.push(makeSoldier(rng, { sex: i % 2 ? 'stier' : 'kuh', used }));
-  return { v: 1, faction: factionId, mission: 0, squad, created: Date.now(), history: [], done: false };
+  return { v: 1, faction: factionId, color, mission: 0, squad, created: Date.now(), history: [], done: false };
 }
 
 export function save(c) {
@@ -92,7 +92,7 @@ export function buildMissionOpts(c, mIdx, selectedIds) {
   const rng = new RNG(m.seed * 31 + 7);
   const player = c.squad.filter((s) => selectedIds.includes(s.id));
   const used = new Set(player.map((s) => s.name));
-  const teams = [{ faction: c.faction, control: 'human', soldiers: player.map((s) => ({ ...s })) }];
+  const teams = [{ faction: c.faction, color: c.color || null, control: 'human', soldiers: player.map((s) => ({ ...s })) }];
   m.enemies.forEach((e, k) => {
     const soldiers = [];
     for (let i = 0; i < e.units; i++) soldiers.push(soldierAtTier(rng, rng.int(e.tiers[0], e.tiers[1]), used));

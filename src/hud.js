@@ -4,6 +4,16 @@ import { WEAPONS, unitTitle, RANKS } from './config.js';
 import { el, esc, isTouchDevice, clamp } from './util.js';
 import { audio } from './audio.js';
 
+// dunkle Teamfarben für Schrift aufhellen, sonst liest ma nix
+function readable(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  if (lum > 0.35) return hex;
+  const m = (v) => Math.round(v + (255 - v) * 0.55);
+  return `rgb(${m(r)},${m(g)},${m(b)})`;
+}
+
 const V = new THREE.Vector3();
 
 export class HUD {
@@ -144,7 +154,7 @@ export class HUD {
     this.updateTeams(game);
     const tt = this.$('.turn-team');
     tt.textContent = team.label || team.name;
-    tt.style.color = team.color;
+    tt.style.color = readable(team.color);
     if (!switched) this.announce(team.human ? (game.teams.filter((t) => t.human).length > 1 ? `${team.short} is dran!` : 'Du bist dran!') : `${team.short} is dran`, `${unit.name} · ${unitTitle(unit.s)}`, 1.5);
     this.phase(game);
   }

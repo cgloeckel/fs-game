@@ -2,7 +2,7 @@
 
 **Rundenbasierte 3D-Artillerie-Taktik im Browser – mit Kühen, Stieren und derbem österreichischem Schmäh.**
 
-Ein Fan-Remaster im Geist der rundenbasierten Artillerie-Klassiker aus dem Jahr 2000 – mit eigenen Figuren, eigenem Namen und eigenem Humor. Läuft in Full HD auf Desktop, Tablet und Handy, ohne Installation.
+Ein Fan-Remaster im Geist der rundenbasierten Artillerie-Klassiker aus dem Jahr 2000 – mit eigenen Figuren, eigenem Namen und eigenem Humor. Läuft in Full HD auf Desktop, Tablet und Handy, ohne Installation – wer mag, installiert es über *Einstellungen → Als App installieren* auf den Startbildschirm (dann auch offline spielbar).
 
 ▶️ **Spielen:** https://cgloeckel.github.io/fs-game/
 
@@ -17,7 +17,7 @@ Ein Fan-Remaster im Geist der rundenbasierten Artillerie-Klassiker aus dem Jahr 
 - **Stellungsbau:** Bretterverschlag zum Rausschießen (kann zerbombt werden), Eingraben und Maulwurfgang
 - **Verformbares Gelände:** Krater, Wind, Wasser, Kisten vom Himmel und zerstörbare Bäume, Heuballen und Heumandln
 - **CPU-Gegner** in drei Stärken: Sie rechnen Flugbahnen durch, verschätzen sich aber beim Wind, streuen und bauen auch mal an Patzer
-- **Schnelles Gefecht** mit 2–4 Teams, wählbarer Kartengröße (klein, mittel, groß) und Zufalls-Fraktionen, auch als Hot-Seat für mehrere Menschen an einem Gerät
+- **Schnelles Gefecht** mit 2–4 Teams, wählbarer Kartengröße (klein, mittel, groß), frei wählbaren Teamfarben und Zufalls-Fraktionen, auch als Hot-Seat für mehrere Menschen an einem Gerät
 - **Zehn Fraktionen** aus ganz Österreich: von der Wiener Grantlergarde bis zu den Waldviertler Mohnzuzlern
 - **Touch-Steuerung** mit Joystick und Wischgesten, außerdem Tastatur und Maus
 - **Grafik:** automatische Qualitätsstufen und dynamische Auflösung für flüssige Bildraten
@@ -58,6 +58,8 @@ Quellcode in `src/`:
 - `terrain.js` / `world.js`: Insel, See, Brücke, Feldweg und Requisiten
 - `life.js`: Hasen, Murmeltiere, Enten, Schmetterlinge und Bussarde
 - `fort.js`: Bretterverschlag, Eingraben und Maulwurfgang
+- `playtime.js`: Spielminuten-Zähler (lokal + anonymer Gesamtzähler über abacus.jasoncameron.dev, abschaltbar)
+- `pwa.js` + `sw.js`: Installation als App und Offline-Cache (`sw.js` wird beim Build aus `tools/sw.template.js` erzeugt)
 - `models.js`: Rindsviecher und Requisiten
 - `menus.js` / `hud.js`: Oberfläche
 - `campaign.js`: Feldzug und Beförderungen

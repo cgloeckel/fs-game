@@ -2,6 +2,13 @@
 
 Jedes Deployment erhöht die Patch-Version (1.0.4 → 1.0.5 …). Große Updates erhöhen die Minor-Version (1.1.0).
 
+## v1.3.0 – 06.12.2026 · Farben, Live-Zähler & App
+- 🔴 Live-Zähler auf der Startseite: wie viele Minuten alle Rindsviecher zusammen schon gerauft haben, dazu deine eigenen Minuten. Gezählt wird nur „+1 Minute“, anonym, ohne Namen oder Kennung – in den Einstellungen abschaltbar
+- 🎨 Teamfarbe frei wählbar: im Schnellen Gefecht pro Team (Farbfeld antippen), im Feldzug beim Start. 14 Farben, belegte werden ausgegraut; „Auto“ nimmt die Fraktionsfarbe
+- 📲 „Als App installieren“ in den Einstellungen: eigenes Symbol am Startbildschirm, Vollbild ohne Browserleisten, spielbar auch offline. Am iPhone/iPad mit Schritt-für-Schritt-Anleitung übers Teilen-Menü
+- Einstellungen passen jetzt auch auf schmale Handys
+- Dunkle Teamfarben bleiben in Lebensbalken und Schrift gut sichtbar
+
 ## v1.2.0 – 21.11.2026 · Stellungsbau-Update
 **Neue Fähigkeiten**
 - 🛖 Bretterverschlag (Pioniere, Helden): baut sich rund ums Rindsviech, schluckt Kugeln und 60 % vom Explosionsschaden, bis er z'sammfällt (90 Punkte, das Dach fliegt vorher weg). Rausschießen geht, reingehen kann a jeder
